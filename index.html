@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uma carta para você</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{ --manuscrito: 'Caveat', 'Segoe Script', 'Brush Script MT', cursive;
+         --serifa: 'Cormorant Garamond', Georgia, serif; }
+  html,body{margin:0;height:100%;background:#0d0b21;overflow:hidden;font-family:var(--serifa);color:#f3e7cf}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .tela{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+        flex-direction:column;pointer-events:none;transition:opacity 1.4s ease}
+  .tela > *{pointer-events:auto}
+  .oculta{opacity:0;pointer-events:none !important}
+  .oculta > *{pointer-events:none !important}
+
+  /* ---------- envelope ---------- */
+  #envelope{position:relative;width:min(78vw,380px);aspect-ratio:1.55;cursor:pointer;
+            filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));transition:transform .9s ease, opacity 1s ease;
+            animation:flutua 4.5s ease-in-out infinite}
+  @keyframes flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  #envelope .corpo{position:absolute;inset:0;background:linear-gradient(160deg,#f2dfb8,#d8bd86);border-radius:6px;border:1px solid rgba(126,91,45,.35)}
+  #envelope .corpo::before,#envelope .corpo::after{content:"";position:absolute;inset:0;border-radius:6px}
+  #envelope .corpo::before{background:linear-gradient(to top right,transparent 49.6%,rgba(120,90,40,.28) 50%,#e6d3a8 50.4%) left/50% 100% no-repeat}
+  #envelope .corpo::after{background:linear-gradient(to top left,transparent 49.6%,rgba(120,90,40,.28) 50%,#e6d3a8 50.4%) right/50% 100% no-repeat}
+  #envelope .aba{position:absolute;left:0;right:0;top:0;height:58%;transform-origin:top;
+                 background:linear-gradient(#e9d7ac,#d8c08e);clip-path:polygon(0 0,100% 0,50% 100%);
+                 transition:transform .9s ease, z-index 0s .45s;z-index:3}
+  #envelope .selo{position:absolute;left:50%;top:50%;width:10%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:4;
+                   border-radius:50%;overflow:hidden;background:#17243c;border:2px solid #e9c77d;
+                   display:flex;align-items:center;justify-content:center;
+                   box-shadow:0 2px 7px rgba(0,0,0,.55),0 0 0 1px rgba(255,240,190,.5);
+                   transition:opacity .4s}
+  #envelope .selo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+  #envelope .para{position:absolute;left:0;right:0;bottom:15%;text-align:center;z-index:2;
+                  font-family:var(--manuscrito);font-size:clamp(22px,6vw,32px);color:#5b3a1e}
+  #envelope.aberto .aba{transform:rotateX(180deg);z-index:1}
+  #envelope.aberto .selo{opacity:0}
+  #envelope.some{opacity:0;transform:translateY(60px) scale(.96);animation:none}
+  #dica{margin-top:26px;font-style:italic;font-size:clamp(15px,4vw,19px);opacity:.8;letter-spacing:.04em;
+        animation:pisca 2.4s ease-in-out infinite}
+  @keyframes pisca{0%,100%{opacity:.35}50%{opacity:.9}}
+
+  /* ---------- carta ---------- */
+  #carta{width:min(88vw,560px);max-height:78vh;overflow-y:auto;box-sizing:border-box;padding:34px 34px 28px;
+         background:
+           linear-gradient(rgba(255,250,235,.78),rgba(255,250,235,.78)),
+           repeating-linear-gradient(#f5ecd7 0 31px,#e6d9b8 31px 32px);
+         color:#4a3322;border-radius:4px;transform:rotate(-.6deg);
+         box-shadow:0 24px 50px rgba(0,0,0,.55), inset 0 0 40px rgba(150,110,50,.18);
+         transform-origin:center bottom}
+  #carta h2{font-family:var(--manuscrito);font-weight:600;font-size:clamp(30px,8vw,40px);margin:0 0 14px;color:#7c1d2e}
+  #carta p{font-family:var(--manuscrito);font-size:clamp(21px,5.4vw,27px);line-height:1.38;margin:0 0 12px;
+           opacity:0;transform:translateY(8px);transition:opacity 1.6s ease, transform 1.6s ease}
+  #carta p.vista{opacity:1;transform:none}
+  #carta .assina{text-align:right;color:#7c1d2e;font-size:clamp(24px,6vw,30px)}
+  #carta .rodape{display:flex;justify-content:center;margin-top:10px;min-height:46px}
+  #continuar{font-family:var(--serifa);font-size:18px;font-style:italic;letter-spacing:.05em;cursor:pointer;
+             color:#f7e9d0;background:#7c1d2e;border:0;border-radius:30px;padding:10px 26px;opacity:0;
+             transform:translateY(6px);transition:opacity 1.2s ease, transform 1.2s ease, background .3s;pointer-events:none}
+  #continuar.visivel{opacity:1;transform:none;pointer-events:auto}
+  #continuar:hover{background:#9b2a40}
+
+  /* ---------- final ---------- */
+  #final{justify-content:flex-end;padding-bottom:5vh;text-align:center}
+  #final h1{font-family:var(--manuscrito);font-weight:600;font-size:clamp(34px,9vw,60px);margin:0;color:#ffd9de;
+            text-shadow:0 0 22px rgba(255,90,120,.65)}
+  #final p{font-style:italic;font-size:clamp(17px,4.6vw,24px);margin:8px 18px 0;max-width:620px;opacity:.92}
+  #final .assina2{font-family:var(--manuscrito);font-size:clamp(22px,6vw,30px);margin-top:8px;color:#ffc8d0}
+  #final small{display:block;margin-top:14px;opacity:.5;font-size:14px;font-style:italic}
+  #de-novo{margin-top:10px;background:none;border:1px solid rgba(255,255,255,.3);color:#f3e7cf;border-radius:20px;
+           padding:5px 16px;font-family:var(--serifa);font-style:italic;cursor:pointer;opacity:.6}
+  #de-novo:hover{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- 1) ENVELOPE -->
+<div class="tela" id="telaEnvelope">
+  <div id="envelope">
+    <div class="corpo"></div>
+    <div class="para" id="envPara"></div>
+    <div class="aba"></div>
+    <div class="selo"><img src="Foto de perfil do Pequeno Príncipe.webp" alt="O Pequeno Príncipe"></div>
+  </div>
+  <div id="dica">uma pequena surpresa espera por você</div>
+</div>
+
+<!-- 2) CARTA -->
+<div class="tela oculta" id="telaCarta">
+  <div id="carta">
+    <h2 id="cartaTitulo"></h2>
+    <div id="cartaTexto"></div>
+    <p class="assina" id="cartaAssina"></p>
+    <div class="rodape"><button id="continuar">continuar ➜</button></div>
+  </div>
+</div>
+
+<!-- 3) FINAL (sobre a rosa) -->
+<div class="tela oculta" id="final">
+  <h1 id="fTitulo"></h1>
+  <p id="fFrase"></p>
+  <div class="assina2" id="fAssina"></div>
+  <small>uma rosa e um céu inteiro de carinho para você</small>
+  <button id="de-novo">ver de novo</button>
+</div>
+
+<script>
+/* =====================================================================
+   UMA CARTA, UMA ROSA — presente interativo
+   1. TEXTOS     <<< é AQUI que você personaliza tudo >>>
+   2. ESTADO     controla as etapas: envelope → carta → rosa
+   3. CÉU        fundo estrelado
+   4. ROSA       flor 3D de pontos e linhas que vai abrindo
+   5. RENDER     loop de animação
+   ===================================================================== */
+
+/* ============================== 1. TEXTOS ============================== */
+const TEXTOS = {
+  nome:   'Eloise',
+  de:     'Yasmim',
+  titulo: 'Para minha querida Eloise,',
+  // Mensagens originais inspiradas nos temas de O Pequeno Príncipe.
+  carta: [
+    'Hoje o universo parece ter acendido suas estrelas só para celebrar você. Feliz aniversário!',
+    'Se eu pudesse lhe dar um planeta, colocaria nele tudo o que faz seus olhos brilharem: sonhos, descobertas, flores e muitos motivos para sorrir.',
+    'O Pequeno Príncipe nos lembra, de tantas maneiras, que os laços que construímos tornam o mundo mais especial. E eu sou muito feliz por ter a sua amizade na minha pequena viagem por aqui.',
+    'Que você nunca perca a curiosidade de quem olha o céu e encontra possibilidades, nem a delicadeza de quem sabe cuidar das coisas que ama.',
+    'Que cada novo dia traga uma estrela para seguir, uma história bonita para guardar e pessoas que façam seu coração se sentir em casa.',
+    'E quando a vida parecer um deserto enorme, que você sempre encontre uma raposa pelo caminho, uma flor para proteger e alguém disposto a caminhar ao seu lado.',
+    'Esta rosa é um símbolo do carinho que coloquei neste presente. Ela é só sua — para lembrar que você é única e merece um mundo cheio de beleza.',
+    'Feliz aniversário, Eloise. Que seu novo ciclo seja tão encantador quanto uma noite cheia de estrelas!'
+  ],
+  assinatura: 'Com carinho, Yasmim',
+  tituloFinal: 'Seu universo está só começando, Eloise 🌹',
+  fraseFinal: 'Que nunca faltem estrelas para admirar, sonhos para visitar e pessoas especiais para tornar a jornada mais bonita.',
+  assinaturaFinal: '— Yasmim',
+  tempoPorParagrafo: 2600
+};
+
+/* =============================== 2. ESTADO ============================== */
+const $ = id => document.getElementById(id);
+const estado = {etapa: 'envelope', abrir: 0, t0: 0};   // abrir: 0 (botão) → 1 (flor aberta)
+
+$('envPara').textContent = 'Para ' + TEXTOS.nome;
+$('cartaTitulo').textContent = TEXTOS.titulo;
+$('cartaAssina').textContent = TEXTOS.assinatura;
+$('fTitulo').textContent = TEXTOS.tituloFinal;
+$('fFrase').textContent = TEXTOS.fraseFinal;
+$('fAssina').textContent = TEXTOS.assinaturaFinal;
+TEXTOS.carta.forEach(t => { const p = document.createElement('p'); p.textContent = t; $('cartaTexto').appendChild(p); });
+
+let timers = [];
+const depois = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+$('envelope').addEventListener('click', () => {
+  if (estado.etapa !== 'envelope') return;
+  estado.etapa = 'abrindo';
+  $('envelope').classList.add('aberto');
+  $('dica').style.opacity = 0; $('dica').style.animation = 'none';
+  depois(() => $('envelope').classList.add('some'), 900);
+  depois(() => { $('telaEnvelope').classList.add('oculta'); $('telaCarta').classList.remove('oculta'); estado.etapa = 'carta'; lerCarta(); }, 1500);
+});
+
+function lerCarta(){
+  const ps = [...document.querySelectorAll('#cartaTexto p'), $('cartaAssina')];
+  ps.forEach((p, i) => depois(() => {
+    p.classList.add('vista');
+    p.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }, 700 + i*TEXTOS.tempoPorParagrafo));
+  depois(() => $('continuar').classList.add('visivel'), 700 + ps.length*TEXTOS.tempoPorParagrafo);
+}
+
+$('continuar').addEventListener('click', () => {
+  if (estado.etapa !== 'carta') return;
+  estado.etapa = 'rosa';
+  $('telaCarta').classList.add('oculta');
+  estado.t0 = performance.now() + 1200;                 // a rosa começa a abrir logo depois
+  depois(() => $('final').classList.remove('oculta'), 1200 + 7500);
+});
+
+$('de-novo').addEventListener('click', () => {
+  timers.forEach(clearTimeout); timers = [];
+  estado.etapa = 'envelope'; estado.abrir = 0;
+  $('final').classList.add('oculta');
+  document.querySelectorAll('#carta p').forEach(p => p.classList.remove('vista'));
+  $('continuar').classList.remove('visivel');
+  const e = $('envelope'); e.classList.remove('aberto', 'some');
+  $('dica').style.opacity = ''; $('dica').style.animation = '';
+  $('telaEnvelope').classList.remove('oculta');
+});
+
+/* ================================ 3. CÉU ================================ */
+const cv = $('c'), ctx = cv.getContext('2d');
+let W, H, D = 1;
+function ajustaTela(){ D = devicePixelRatio || 1; W = cv.width = innerWidth*D; H = cv.height = innerHeight*D; }
+addEventListener('resize', ajustaTela); ajustaTela();
+const PI = Math.PI, TAU = PI*2;
+
+const estrelas = Array.from({length: 100}, () => ({x: Math.random(), y: Math.random(), r: .5 + Math.random()*1.3, t: Math.random()*TAU, v: .6 + Math.random()*1.4}));
+let cadente = null;
+const noiteEstrelada = new Image();
+noiteEstrelada.src = 'noite_estrelada_escura.jpg';
+
+function desenhaCeu(t){
+  // A pintura ocupa toda a tela sem deformar; as estrelas animadas ficam por cima.
+  if (noiteEstrelada.complete && noiteEstrelada.naturalWidth){
+    const escala = Math.max(W/noiteEstrelada.naturalWidth, H/noiteEstrelada.naturalHeight);
+    const largura = noiteEstrelada.naturalWidth*escala;
+    const altura = noiteEstrelada.naturalHeight*escala;
+    ctx.drawImage(noiteEstrelada, (W-largura)/2, (H-altura)/2, largura, altura);
+    ctx.fillStyle = 'rgba(5, 10, 28, .18)';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = '#101b38';
+    ctx.fillRect(0, 0, W, H);
+  }
+  for (const s of estrelas){
+    ctx.fillStyle = `rgba(255,244,220,${.25 + .55*(.5 + .5*Math.sin(t*s.v + s.t))})`;
+    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r*D, 0, TAU); ctx.fill();
+  }
+  // estrela cadente de vez em quando
+  if (!cadente && Math.random() < .004) cadente = {x: Math.random()*W*.8 + W*.2, y: Math.random()*H*.35, p: 0};
+  if (cadente){
+    cadente.p += .02;
+    const a = cadente.p, x = cadente.x - a*W*.35, y = cadente.y + a*H*.2;
+    const l = ctx.createLinearGradient(x, y, x + 90*D, y - 55*D);
+    l.addColorStop(0, `rgba(255,240,200,${1 - a})`); l.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.strokeStyle = l; ctx.lineWidth = 2*D; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 90*D, y - 55*D); ctx.stroke();
+    if (a >= 1) cadente = null;
+  }
+}
+
+/* ================================ 4. ROSA ================================ */
+// Mesma fórmula de pétalas em espiral da rosa anterior, mas desenhada com
+// linhas e pontos brilhantes (efeito "luz"), e com um fator de abertura.
+const M = 280, N = 34, THMAX = 20*PI;
+const base = [];                                   // pontos "abertos" (flor completa)
+for (let i = 0; i < M; i++){
+  const th = -2 + (THMAX + 2)*i/(M - 1), linha = [];
+  const phi = (PI/2)*Math.exp(-th/(8*PI));
+  const ond = 1 - .5*Math.pow(1.25*Math.pow(1 - ((((3.6*th) % TAU) + TAU) % TAU)/PI, 2) - .25, 2);
+  for (let j = 0; j < N; j++){
+    const r = j/(N - 1);
+    const y = 1.95653*r*r*Math.pow(1.27689*r - 1, 2)*Math.sin(phi);
+    const R = ond*(r*Math.sin(phi) + y*Math.cos(phi));
+    linha.push({x: R*Math.sin(th), y: ond*(r*Math.cos(phi) - y*Math.sin(phi)), z: R*Math.cos(th), o: ond, r});
+  }
+  base.push({th, thn: i/(M - 1), pts: linha});
+}
+
+// caule e folhas (em coordenadas do mundo; flor fica em y≈0 e o caule desce)
+const caulePt = t => [.05*Math.sin(3.2*t), -.05 - 1.55*t, .04*Math.cos(2.4*t)];
+function folha(t, ang, comp, larg){
+  const b = caulePt(t), linhas = [];
+  for (let v = -1; v <= 1.001; v += .34){
+    const l = [];
+    for (let u = 0; u <= 1.001; u += .08){
+      const w = larg*Math.sin(PI*u)*v;
+      l.push([b[0] + comp*u*Math.cos(ang) - w*Math.sin(ang),
+              b[1] + .18*u + .12*Math.sin(PI*u)*(1 - v*v) - .1*u*u,
+              b[2] + comp*u*Math.sin(ang) + w*Math.cos(ang)]);
+    }
+    linhas.push(l);
+  }
+  return linhas;
+}
+const folhas = [folha(.36, .6, .5, .13), folha(.58, 3.7, .42, .11), folha(.2, 2.3, .36, .1)];
+const caule = Array.from({length: 40}, (_, i) => caulePt(i/39));
+const espinhos = [.3,.45,.62,.78].map((t, k) => { const b = caulePt(t), a = k*2.2; return [b, [b[0] + .05*Math.cos(a), b[1] - .03, b[2] + .05*Math.sin(a)]]; });
+
+// poeira dourada que sobe em volta da rosa
+const poeira = Array.from({length: 90}, () => novaPoeira(true));
+function novaPoeira(inicio){
+  const a = Math.random()*TAU, r = .25 + Math.random()*1.5;
+  return {x: Math.cos(a)*r, y: (inicio ? Math.random()*3.2 : 0) - 1.7, z: Math.sin(a)*r, v: .12 + Math.random()*.3, s: .6 + Math.random()*1.6, t: Math.random()*TAU};
+}
+
+const cam = {rotY: .4, rotX: -.14, auto: true, arrasta: false, ult: [0, 0]};
+cv.addEventListener('pointerdown', e => { cam.arrasta = true; cam.auto = false; cam.ult = [e.clientX, e.clientY]; });
+addEventListener('pointerup', () => { cam.arrasta = false; });
+addEventListener('pointermove', e => {
+  if (!cam.arrasta) return;
+  cam.rotY += (e.clientX - cam.ult[0])*.008;
+  cam.rotX = Math.max(-1.1, Math.min(.5, cam.rotX + (e.clientY - cam.ult[1])*.008));
+  cam.ult = [e.clientX, e.clientY];
+});
+cv.addEventListener('dblclick', () => cam.auto = true);
+
+const suave = x => x*x*(3 - 2*x);
+function rosaVisivel(){ return estado.etapa === 'rosa'; }
+
+function desenhaRosa(t){
+  // progresso da abertura: 0 → 1 em ~7 s
+  estado.abrir = Math.max(0, Math.min(1, (performance.now() - estado.t0)/7000));
+  const b = suave(estado.abrir);
+  if (cam.auto) cam.rotY += .004;
+
+  const cy = Math.cos(cam.rotY), sy = Math.sin(cam.rotY), cx = Math.cos(cam.rotX), sx = Math.sin(cam.rotX);
+  const esc = Math.min(W, H)*.25*(.75 + .25*suave(Math.min(1, estado.abrir*2)));
+  const foco = 4.2, cenY = H*.43, offY = .2;
+  const proj = (x, y, z) => {
+    const X = x*cy + z*sy, Z = -x*sy + z*cy, Y = y*cx - Z*sx, Z2 = y*sx + Z*cx;
+    const f = foco/(foco + Z2);
+    return [W/2 + X*esc*f, cenY - (Y - offY)*esc*f, Z2];
+  };
+
+  // aura atrás da flor
+  const c0 = proj(0, .35, 0), raio = esc*(1.2 + 1.2*b);
+  const aura = ctx.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], raio);
+  aura.addColorStop(0, `rgba(255,70,110,${.30*b})`); aura.addColorStop(.5, `rgba(180,30,80,${.14*b})`); aura.addColorStop(1, 'rgba(120,20,80,0)');
+  ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  // --- caule ---
+  const crescer = Math.min(1, estado.abrir*3);                         // o caule cresce primeiro
+  const nC = Math.max(2, Math.round(caule.length*crescer));
+  for (let k = -1; k <= 1; k++){
+    ctx.strokeStyle = `rgba(${k ? 40 : 90},${k ? 150 : 220},${k ? 80 : 120},${k ? .35 : .75})`;
+    ctx.lineWidth = (k ? 1 : 2.4)*D; ctx.beginPath();
+    for (let i = 0; i < nC; i++){
+      const p = caule[i], q = proj(p[0] + k*.012, p[1], p[2] + k*.012);
+      i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+    }
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(120,230,150,.6)'; ctx.lineWidth = 1*D;
+  if (crescer > .6) for (const [a, c] of espinhos){ const p = proj(...a), q = proj(...c); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+
+  // --- folhas ---
+  const fo = suave(Math.max(0, Math.min(1, (estado.abrir - .25)*2.5)));
+  if (fo > 0){
+    ctx.lineWidth = 1*D;
+    for (const F of folhas) F.forEach((l, li) => {
+      ctx.strokeStyle = `rgba(${li === 3 ? 140 : 60},${li === 3 ? 240 : 190},${li === 3 ? 160 : 100},${.55*fo})`;
+      ctx.beginPath();
+      l.forEach((p, i) => { const q = proj(p[0]*fo, p[1], p[2]*fo); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+      ctx.stroke();
+    });
+  }
+
+  // --- flor ---
+  if (estado.abrir > .05){
+    const aparece = Math.min(1, (estado.abrir - .05)*4);                // aparece como um brilho
+    // posiciona todos os pontos para o fator de abertura b
+    const P = base.map(L => {
+      const k = Math.max(0, Math.min(1, 1.45*b - .45*L.thn));          // pétalas de fora abrem primeiro
+      const s = .24 + .76*suave(k), alt = 1.12 - .12*suave(k);
+      return L.pts.map(p => proj(p.x*s, p.y*alt + .05, p.z*s));
+    });
+    // corpo das pétalas: faces translúcidas (somam luz onde se sobrepõem)
+    for (let i = 0; i < M - 1; i++){
+      const o = base[i];
+      for (let j = 6; j < N - 2; j += 2){
+        const r = j/(N - 1), a = P[i][j], b2 = P[i+1][j], c = P[i+1][j+2], d = P[i][j+2];
+        const perto = 1 - ((a[2] + c[2])/2 + 1.6)/3.2;
+        ctx.fillStyle = `rgba(${(120 + 120*r*o.pts[j].o)|0},${(6 + 40*r*r)|0},${(34 + 70*r*r)|0},${(.035 + .075*perto)*aparece})`;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b2[0], b2[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+      }
+    }
+    // raios (do centro à ponta), mais finos e esparsos
+    for (let i = 0; i < M; i += 4){
+      const L = P[i], o = base[i];
+      for (let j = 1; j < N; j++){
+        const r = j/(N - 1), q = L[j], p = L[j - 1], perto = 1 - (q[2] + 1.6)/3.2;
+        const al = (.04 + .16*perto)*aparece*(.4 + .6*r);
+        ctx.strokeStyle = `rgba(${(150 + 105*r)|0},${(10 + 70*r*r*o.pts[j].o)|0},${(45 + 85*r*r)|0},${al})`;
+        ctx.lineWidth = (.5 + .4*r)*D;
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+    }
+    // contorno das pétalas: as bordas onduladas são o que faz parecer uma rosa
+    for (const j of [N - 1, N - 4, N - 8]){
+      const r = j/(N - 1);
+      ctx.lineWidth = (j === N - 1 ? 1.5 : .8)*D;
+      for (let i = 1; i < M; i++){
+        const p = P[i - 1][j], q = P[i][j], perto = 1 - (q[2] + 1.6)/3.2;
+        const al = (.12 + .5*perto)*aparece*(j === N - 1 ? 1 : .55);
+        ctx.strokeStyle = `rgba(255,${(90 + 80*r)|0},${(125 + 80*r)|0},${al})`;
+        ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+      }
+    }
+    // pontinhos claros nas bordas das pétalas (efeito de fiapos de luz)
+    for (let i = 0; i < M; i++){
+      const q = P[i][N - 1], perto = 1 - (q[2] + 1.6)/3.2;
+      ctx.fillStyle = `rgba(255,${(190 + 50*perto)|0},${(205 + 40*perto)|0},${(.25 + .5*perto)*aparece})`;
+      const s = (1 + 1.4*perto)*D; ctx.fillRect(q[0] - s/2, q[1] - s/2, s, s);
+    }
+  }
+
+  // --- poeira dourada ---
+  for (const p of poeira){
+    p.y += p.v*.016*(.4 + b); p.x += Math.sin(t*.8 + p.t)*.0015;
+    if (p.y > 1.9){ Object.assign(p, novaPoeira(false)); }
+    const q = proj(p.x, p.y, p.z), a = (.2 + .5*(.5 + .5*Math.sin(t*2 + p.t)))*Math.min(1, estado.abrir*3);
+    ctx.fillStyle = `rgba(255,${(205 + 30*Math.sin(p.t))|0},120,${a})`;
+    ctx.beginPath(); ctx.arc(q[0], q[1], p.s*D, 0, TAU); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ============================== 5. RENDER ============================== */
+function frame(ms){
+  const t = ms*.001;
+  desenhaCeu(t);
+  if (rosaVisivel()) desenhaRosa(t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
